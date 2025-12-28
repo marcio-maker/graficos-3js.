@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gráfico 3D Animado - Three.js</title>
+    <style>
+        /* CSS: Remove margens e garante que o gráfico ocupe a tela toda */
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background-color: #0a0a0a; 
+            font-family: sans-serif;
+        }
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            pointer-events: none;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="info">Visualização de Dados 3D</div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        // 1. Configuração da Cena
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        // 2. Criação dos Objetos (Gráfico de Barras)
+        const bars = [];
+        const group = new THREE.Group(); // Grupo para rotacionar tudo junto
+        const count = 15;
+        const spacing = 1.2;
+
+        for (let i = 0; i < count; i++) {
+            const geometry = new THREE.BoxGeometry(0.8, 1, 0.8);
+            // Material com brilho (Emissive)
+            const material = new THREE.MeshStandardMaterial({ 
+                color: 0x00ffcc,
+                emissive: 0x004433,
+                roughness: 0.3,
+                metalness: 0.8
+            });
+            
+            const bar = new THREE.Mesh(geometry, material);
+            bar.position.x = (i - count / 2) * spacing;
+            
+            group.add(bar);
+            bars.push(bar);
+        }
+        scene.add(group);
+
+        // 3. Luzes
+        const light = new THREE.PointLight(0xffffff, 100);
+        light.position.set(5, 10, 10);
+        scene.add(light);
+
+        const ambientLight = new THREE.AmbientLight(0x404040, 2);
+        scene.add(ambientLight);
+
+        // Posicionamento da Câmera
+        camera.position.z = 12;
+        camera.position.y = 4;
+        camera.lookAt(0, 0, 0);
+
+        // 4. Função de Animação
+        function animate(time) {
+            requestAnimationFrame(animate);
+
+            // Transforma o tempo em segundos
+            const t = time * 0.001;
+
+            bars.forEach((bar, i) => {
+                // Cálculo de onda senoidal para as alturas
+                const scale = Math.sin(t * 2 + i * 0.5) * 3 + 4;
+                bar.scale.y = scale;
+                
+                // Mantém a base da barra no "chão" (y=0)
+                bar.position.y = scale / 2;
+
+                // Muda a cor dinamicamente com base no tempo
+                bar.material.emissive.setHSL((Math.sin(t + i * 0.1) * 0.5) + 0.5, 0.8, 0.2);
+            });
+
+            // Rotaciona o gráfico levemente para dar profundidade
+            group.rotation.y += 0.005;
+
+            renderer.render(scene, camera);
+        }
+
+        // 5. Tratamento de Redimensionamento de Tela
+        window.addEventListener('resize', () => {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        });
+
+        animate();
+    </script>
+</body>
+</html>
